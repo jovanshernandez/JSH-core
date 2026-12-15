@@ -1,0 +1,35 @@
+name: Verify reference projects
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  local:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        project: [observability, recovery]
+    defaults:
+      run:
+        working-directory: projects/${{ matrix.project }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -v
+      - run: |
+          python demo.py > "$RUNNER_TEMP/summary.json"
+          python -c 'import json, sys; result=json.load(open(sys.argv[1])); assert result["passed"] is True' "$RUNNER_TEMP/summary.json"
+  storage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+      - run: make archive
