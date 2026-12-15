@@ -22,6 +22,10 @@ A successful run prints a JSON report and exits with status 0. Any failed object
 | Reconciliation | Every ID and amount must match the pre-outage ledger. Only the verifier reads the ledger. |
 | Return to service | Order 141 is committed to the isolated database and read back from a new connection. |
 
+Journal records must be pairs of positive signed 64-bit integers for order ID and amount in cents. Validation rejects nulls, booleans, fractional values and malformed records before replay. Each SQLite copy checks a five-second deadline between batches of pages and lock retries. This bounds SQLite retry loops. A blocked operating system call can still delay completion.
+
+The drill uses a private staging directory and publishes a verified database with a hard link on the same filesystem. A failed reconciliation leaves the destination available for a fresh attempt. An existing destination is preserved. Filesystem and SQLite errors appear as sanitized failure categories in the JSON report.
+
 ### Define success with the business owner
 
 - **Recovery point objective (RPO)** — The fallback snapshot may be at most 30 seconds old. The simulated clock advances one second per order. The default gap is 20 seconds. This policy guards against losing access to the journal as well.

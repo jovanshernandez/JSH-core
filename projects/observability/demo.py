@@ -4,12 +4,15 @@ import argparse
 import hashlib
 import json
 from collections import Counter
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
+from fractions import Fraction
 from math import ceil
 
 LATENCY_MS = 500
-BUDGET = 1 / 1000
-PAGE_BURN = 14.4
+BUDGET = Fraction(1, 1000)
+PAGE_BURN = Fraction("14.4")
+PAGE_FRACTION = PAGE_BURN * BUDGET
+REQUESTS_PER_MINUTE = 100
 WINDOWS = (5, 60)
 SCENARIOS = ("healthy", "incident", "recovered")
 
@@ -42,7 +45,7 @@ def replay(scenario):
         raise ValueError("Unknown replay")
     start = {"healthy": 60, "incident": 55, "recovered": 50}[scenario]
     for minute in range(60):
-        for i in range(100):
+        for i in range(REQUESTS_PER_MINUTE):
             affected = start <= minute < start + 5 and i % 5 == 0
             timeout = affected and i % 10 == 0
             spans = (
@@ -51,7 +54,7 @@ def replay(scenario):
             )
             trace = hashlib.sha256(f"{scenario}-{minute}-{i}".encode()).hexdigest()[:32]
             yield Checkout(
-                trace, 60 * minute + i * 60 // 100, 504 if timeout else 200,
+                trace, 60 * minute + i * 60 // REQUESTS_PER_MINUTE, 504 if timeout else 200,
                 35 + sum(s.elapsed_ms for s in spans), spans,
             )
 
@@ -65,8 +68,27 @@ def window(events, end, minutes):
         "errors": counts["error"],
         "slow_successes": counts["slow"],
         "bad": bad,
-        "burn": bad / len(rows) / BUDGET if rows else None,
+        "burn": float(Fraction(bad, len(rows)) / BUDGET) if rows else None,
         "p95_ms": sorted(r.elapsed_ms for r in rows)[ceil(len(rows) * .95) - 1] if rows else None,
+    }
+
+
+def reaches_threshold(bad, requests):
+    """Compare count ratios exactly, including the boundary of 9 bad per 625."""
+    return requests > 0 and bad * PAGE_FRACTION.denominator >= requests * PAGE_FRACTION.numerator
+
+
+def public_trace(row):
+    """Only export the diagnostic fields, even if telemetry grows new fields."""
+    return {
+        "trace_id": row.trace_id,
+        "second": row.second,
+        "status": row.status,
+        "elapsed_ms": row.elapsed_ms,
+        "spans": [
+            {"dependency": s.dependency, "elapsed_ms": s.elapsed_ms, "status": s.status}
+            for s in row.spans
+        ],
     }
 
 
@@ -85,7 +107,7 @@ def investigate(events):
     if not candidates:
         return None
     name, count = candidates.most_common(1)[0]
-    return {"dependency": name, "affected_requests": count, "example": asdict(examples[name])}
+    return {"dependency": name, "affected_requests": count, "example": public_trace(examples[name])}
 
 
 def analyze(events, end=3600):
@@ -93,10 +115,10 @@ def analyze(events, end=3600):
     if len({r.trace_id for r in rows}) != len(rows):
         raise ValueError("Expected one root event per trace")
     stats = {f"{m}m": window(rows, end, m) for m in WINDOWS}
-    buckets = {(end - 1 - r.second) // 60 for r in rows if end - 3600 <= r.second < end}
-    if len(buckets) != 60:
+    buckets = Counter((end - 1 - r.second) // 60 for r in rows if end - 3600 <= r.second < end)
+    if any(buckets[i] != REQUESTS_PER_MINUTE for i in range(60)):
         state = "unknown"
-    elif all(w["burn"] >= PAGE_BURN for w in stats.values()):
+    elif all(reaches_threshold(w["bad"], w["requests"]) for w in stats.values()):
         state = "page"
     else:
         state = "quiet"
@@ -128,7 +150,7 @@ def main():
     args = parser.parse_args()
     if args.format == "traces":
         for row in replay(args.scenario):
-            print(json.dumps(asdict(row)))
+            print(json.dumps(public_trace(row)))
         return
     report = analyze(replay(args.scenario))
     if args.format == "prometheus":

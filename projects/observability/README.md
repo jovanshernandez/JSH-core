@@ -2,7 +2,7 @@
 
 **Would you page the on-call engineer if the hourly latency chart looked healthy?**
 
-In this synthetic incident the hourly p95 is 237 ms. In the final five minutes, 100 of 500 checkout attempts either fail or take too long. The lab follows those customers from an alert to an individual payment call.
+In this synthetic incident the hourly p95 is 237 ms. In the final five minutes, 100 of 500 checkout attempts either fail or take too long. The lab follows affected requests from an alert to an individual payment call. It cannot identify individual customers.
 
 ## Run the drill
 
@@ -35,7 +35,7 @@ page         = 5-minute burn >= 14.4 AND 60-minute burn >= 14.4
 
 At constant traffic, burning at 14.4× for one hour consumes 2% of the 30-day budget. The short window checks that the problem is ongoing. This is a fast-burn signal inspired by the [Google SRE Workbook](https://sre.google/workbook/alerting-on-slos/). Long-term compliance and slow-burn alerts require a longer history.
 
-A missing minute produces `unknown`. Duplicate trace IDs raise an error because this fixture emits exactly one checkout per trace. For real traffic, track telemetry completeness separately from customer volume and account for retries, sampling and late arrivals.
+Each minute must contain exactly 100 attempts in this fixture. Any undercount or overcount produces `unknown`, even if the hourly total looks correct. The page decision compares integer counts so a burn rate of exactly 14.4× qualifies. Duplicate trace IDs raise an error because this fixture emits exactly one checkout per trace. For real traffic, track telemetry completeness separately from customer volume and account for retries, sampling and late arrivals.
 
 ## Incident runbook
 

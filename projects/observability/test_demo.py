@@ -1,7 +1,7 @@
 import unittest
-from dataclasses import replace
+from dataclasses import dataclass, replace
 
-from demo import Checkout, Span, analyze, investigate, prometheus, replay, window
+from demo import Checkout, Span, analyze, investigate, prometheus, public_trace, reaches_threshold, replay, window
 
 
 class CheckoutTests(unittest.TestCase):
@@ -41,6 +41,43 @@ class CheckoutTests(unittest.TestCase):
         self.assertEqual(analyze(self.rows[100:])["state"], "unknown")
         self.assertEqual(analyze([])["state"], "unknown")
         self.assertIsNone(analyze([])["windows"]["5m"]["burn"])
+
+    def test_partial_telemetry_loss(self):
+        # Remove 15 affected events while leaving all 60 minutes populated.
+        rows = [r for i, r in enumerate(self.rows) if i not in range(5500, 5575, 5)]
+        report = analyze(rows)
+        self.assertEqual(report["windows"]["60m"]["bad"], 85)
+        self.assertLess(report["windows"]["60m"]["burn"], 14.4)
+        self.assertEqual(report["state"], "unknown")
+
+    def test_correct_total_wrong_minute(self):
+        rows = self.rows.copy()
+        rows[0] = replace(rows[0], second=60)
+        self.assertEqual(analyze(rows)["state"], "unknown")
+
+    def test_exact_page_threshold(self):
+        self.assertFalse(reaches_threshold(8, 625))
+        self.assertTrue(reaches_threshold(9, 625))
+        self.assertTrue(reaches_threshold(10, 625))
+        self.assertFalse(reaches_threshold(0, 0))
+        data = [replace(r, status=503 if i < 9 else 200)
+                for i, r in enumerate(self.rows[:625])]
+        self.assertEqual(window(data, 3600, 60)["burn"], 14.4)
+
+    def test_trace_field_allowlist(self):
+        @dataclass(frozen=True)
+        class PrivateSpan(Span):
+            headers: str
+
+        @dataclass(frozen=True)
+        class PrivateCheckout(Checkout):
+            customer: str
+
+        row = PrivateCheckout("x", 3599, 500, 600, (PrivateSpan("cart", 550, 500, "omit"),), "omit")
+        trace = public_trace(row)
+        self.assertNotIn("customer", trace)
+        self.assertNotIn("headers", trace["spans"][0])
+        self.assertEqual(investigate([row])["example"], trace)
 
     def test_duplicate(self):
         with self.assertRaises(ValueError):
