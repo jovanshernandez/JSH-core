@@ -1,4 +1,4 @@
-# JSH-core
+# jsh-core
 
 **Platform engineering from [CORE](https://core.jshlabs.dev/) · Cloud Operations & Reliability Engineering**
 
@@ -15,13 +15,13 @@ What happens to an order when a payment service slows down, a database fails, or
 Use Python 3.12 and Terraform 1.17.3. The first Terraform initialization downloads providers. No cloud credentials or paid infrastructure are required.
 
 ```sh
-git clone https://github.com/jovanshernandez/JSH-core.git
-cd JSH-core
+git clone https://github.com/jovanshernandez/jsh-core.git
+cd jsh-core
 make demo       # Run both local scenarios
 make test       # Run Python and mocked infrastructure tests
 ```
 
-Run an individual lab with `make observe`, `make recover` or `make archive`. Inspect the [continuous integration runs](https://github.com/jovanshernandez/JSH-core/actions) for reproducible checks. No workflow deploys to a cloud account.
+Run an individual lab with `make observe`, `make recover` or `make archive`. Inspect the [continuous integration runs](https://github.com/jovanshernandez/jsh-core/actions) for reproducible checks. No workflow deploys to a cloud account.
 
 ## How CORE works with your team
 
