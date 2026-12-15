@@ -6,7 +6,7 @@ What happens to an order when a payment service slows down, a database fails, or
 
 | Client question | Project | Evidence to inspect |
 | --- | --- | --- |
-| Which customers are affected, and where is the delay? | [Checkout observability](projects/observability/) | Request telemetry, service objectives, dependency and trace evidence |
+| How many checkouts are affected, and where is the delay? | [Checkout observability](projects/observability/) | Request telemetry, service objectives, dependency and trace evidence |
 | Can we trust the orders we restored? | [Recovery drill](projects/recovery/) | A real local database restore, time and data loss checks, failure tests |
 | Can two clouds meet the same storage requirements? | [Order archive baseline](projects/landing-zone/) | AWS and Azure Terraform definitions, provider-specific controls and mocked tests |
 

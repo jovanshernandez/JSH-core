@@ -54,6 +54,7 @@ run "private_archives" {
       !aws_s3_bucket.orders.force_destroy,
       aws_s3_bucket_versioning.orders.versioning_configuration[0].status == "Enabled",
       aws_s3_bucket_lifecycle_configuration.orders.rule[0].noncurrent_version_expiration[0].noncurrent_days == 45,
+      aws_s3_bucket_lifecycle_configuration.orders.rule[0].abort_incomplete_multipart_upload[0].days_after_initiation == 7,
       length(aws_s3_bucket_lifecycle_configuration.orders.rule[0].expiration) == 0,
       azurerm_storage_account.orders.blob_properties[0].versioning_enabled,
       azurerm_storage_account.orders.account_replication_type == "ZRS",

@@ -58,6 +58,9 @@ resource "aws_s3_bucket_lifecycle_configuration" "orders" {
     id     = "expire-previous-versions"
     status = "Enabled"
     filter {}
+    abort_incomplete_multipart_upload {
+      days_after_initiation = 7
+    }
     noncurrent_version_expiration {
       noncurrent_days = var.previous_version_days
     }
