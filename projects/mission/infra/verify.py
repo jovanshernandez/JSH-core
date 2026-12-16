@@ -31,7 +31,7 @@ def wait(label, check, seconds=45):
             if result:
                 print("PASS", label, flush=True)
                 return result
-        except URLError as exc:
+        except (URLError, ConnectionError, TimeoutError) as exc:
             error = exc
         time.sleep(1)
     raise RuntimeError("Timed out waiting for " + label) from error
