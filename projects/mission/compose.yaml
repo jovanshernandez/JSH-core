@@ -1,0 +1,53 @@
+name: core-mission
+services:
+  checkout:
+    build: ./app
+    environment:
+      WEB_DIR: /web
+    networks: [default, ui]
+    ports: ["127.0.0.1:18080:8080"]
+    volumes: ["./web:/web:ro"]
+    depends_on: [collector]
+  collector:
+    image: otel/opentelemetry-collector:0.140.0
+    command: ["--config=/etc/otel.yaml"]
+    volumes: ["./infra/collector.yaml:/etc/otel.yaml:ro"]
+    depends_on: [tempo, loki]
+  prometheus:
+    image: prom/prometheus:v3.8.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=6h
+    volumes: ["./infra/prometheus.yaml:/etc/prometheus/prometheus.yml:ro"]
+  tempo:
+    image: grafana/tempo:2.9.0
+    command: ["-config.file=/etc/tempo.yaml"]
+    volumes: ["./infra/tempo.yaml:/etc/tempo.yaml:ro"]
+  loki:
+    image: grafana/loki:3.6.2
+    command: ["-config.file=/etc/loki.yaml"]
+    volumes: ["./infra/loki.yaml:/etc/loki.yaml:ro"]
+  grafana:
+    image: grafana/grafana:12.3.1
+    networks: [default, ui]
+    ports: ["127.0.0.1:13000:3000"]
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_AUTH_BASIC_ENABLED: "false"
+      GF_USERS_VIEWERS_CAN_EDIT: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /boards/checkout.json
+    volumes:
+      - ./infra/grafana:/etc/grafana/provisioning:ro
+      - ./infra/boards:/boards:ro
+    depends_on: [prometheus, loki, tempo]
+networks:
+  ui: {}
+  default:
+    internal: true

@@ -33,3 +33,15 @@ jobs:
           terraform_version: 1.17.3
           terraform_wrapper: false
       - run: make archive
+  mission:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: cd projects/mission/app && python3 -B -m unittest discover -v
+      - run: make mission
+      - run: make mission-check
+      - if: always()
+        run: make mission-down

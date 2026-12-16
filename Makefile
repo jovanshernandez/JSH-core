@@ -13,6 +13,7 @@ recover:
 	cd projects/recovery && $(PYTHON) demo.py
 
 unit:
+	cd projects/mission/app && $(PYTHON) -B -m unittest discover -v
 	cd projects/observability && $(PYTHON) -m unittest discover -v
 	cd projects/recovery && $(PYTHON) -m unittest discover -v
 
@@ -23,3 +24,11 @@ archive:
 	$(TF) -chdir=$(ZONE) test
 
 test: unit archive
+
+.PHONY: mission mission-check mission-down
+mission:
+	cd projects/mission && docker compose up -d --build
+mission-check:
+	cd projects/mission && $(PYTHON) infra/verify.py
+mission-down:
+	cd projects/mission && docker compose down

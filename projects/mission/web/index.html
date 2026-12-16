@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Checkout health | CORE Mission</title>
+<link rel="stylesheet" href="dashboard.css">
+<script defer src="dashboard.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+<a class="brand" href="https://core.jshlabs.dev/work/" aria-label="CORE engineering labs"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><path fill="#dfefff" d="M0 0h31l5 5v6H24V8H8v20h16v-3h12v11H5l-5-5Z"/><path fill="#ffb748" d="M13 13h9v10h-9zm13 0h10v10H26z"/></svg>CORE</a>
+<strong class="name">MISSION</strong>
+<span class="mode" id="mode">Connecting</span>
+<a id="external" href="https://github.com/jovanshernandez/jsh-core/tree/main/projects/mission">Source code ↗</a>
+</div></header>
+<main class="wrap">
+<div class="title">
+<div><h1>Checkout health</h1><p id="intro">Monitoring synthetic orders.</p></div>
+<div><span class="badge" id="health">Waiting for data</span></div>
+</div>
+<div class="layout">
+<section class="overview" aria-label="Checkout performance">
+<div class="metrics">
+<article><h2>Completed</h2><strong id="success">—</strong><small id="count"></small></article>
+<article><h2>Order value</h2><strong id="value">—</strong><small>Completed checkouts</small></article>
+<article><h2>Value at risk</h2><strong id="risk">—</strong><small id="failures">Failed checkouts</small></article>
+<article><h2>p95 latency</h2><strong id="latency">—</strong><small id="slows">500 ms target</small></article>
+</div>
+<section class="panel graph">
+<div class="heading"><h2>Service timeline</h2><span class="label">Last 2 min · 1s intervals</span></div>
+<div class="legend"><span>On time</span><span>Slow</span><span>Failed</span></div>
+<svg id="chart" viewBox="0 0 700 218" role="img" aria-label="Order outcomes and response times"></svg>
+<p id="story"></p>
+</section>
+</section>
+<aside class="panel">
+<div class="heading"><h2>Failure simulator</h2></div>
+<p>Choose a payment scenario. Watch how timeouts and errors affect orders.</p>
+<div class="controls">
+<button data-scenario="healthy"><b>Healthy</b><small>Restore normal responses</small></button>
+<button data-scenario="slow"><b>Payment delay</b><small>Slow down the payment service</small></button>
+<button data-scenario="errors"><b>Partial failure</b><small>Reject some payment attempts</small></button>
+<button data-scenario="outage"><b>Full outage</b><small>Reject every payment attempt</small></button>
+</div>
+<div class="timer" id="timer"></div>
+<p role="status" id="notice"></p>
+</aside>
+</div>
+<section class="panel requests">
+<div class="heading"><h2>Request detail</h2><button id="freeze">Pause list</button></div>
+<p>Select a checkout to inspect its trace ID. The rest of the dashboard keeps updating.</p>
+<div id="selection" hidden><div id="details"></div><code id="trace"></code> <a id="inspect" hidden>View trace in Grafana ↗</a></div>
+<div class="table"><table><thead><tr><th>Time (UTC)</th><th>Scenario</th><th>Outcome</th><th>HTTP</th><th>Duration</th><th>Trace ID</th></tr></thead>
+<tbody id="rows"></tbody></table></div>
+</section>
+<footer>All figures use synthetic orders worth 75 USD each. Value at risk estimates the face value of failed attempts. It excludes slow successes and does not measure lost revenue. Metrics cover the last 60 seconds. The p95 is the time within which 95% of requests finish, including failures.</footer>
+</main></body></html>

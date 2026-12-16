@@ -2,10 +2,13 @@
 
 **Platform engineering from [CORE](https://core.jshlabs.dev/) · Cloud Operations & Reliability Engineering**
 
-What happens to an order when a payment service slows down, a database fails, or a team moves its archive to another cloud? These three independent labs use one business process to explore those decisions. The examples use synthetic data and mocked cloud providers.
+What happens to an order when a payment service slows down, a database fails, or a team moves its archive to another cloud? These independent labs use one business process to explore those decisions. The examples use synthetic data and mocked cloud providers.
+
+**[Try the executive dashboard](https://core.jshlabs.dev/demo/)** · Trigger a browser simulation or run the [live local checkout lab](projects/mission/) with Docker Compose.
 
 | Client question | Project | Evidence to inspect |
 | --- | --- | --- |
+| Which orders are at risk during a payment incident? | [Mission](projects/mission/) | Live failures, executive dashboard and linked logs, metrics and traces |
 | How many checkouts are affected, and where is the delay? | [Checkout observability](projects/observability/) | Request telemetry, service objectives, dependency and trace evidence |
 | Can we trust the orders we restored? | [Recovery drill](projects/recovery/) | A real local database restore, time and data loss checks, failure tests |
 | Can two clouds meet the same storage requirements? | [Order archive baseline](projects/landing-zone/) | AWS and Azure Terraform definitions, provider-specific controls and mocked tests |
